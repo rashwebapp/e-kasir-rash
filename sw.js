@@ -9,12 +9,13 @@
  * ============================================================================
  */
 
-const CACHE_NAME = 'ekasir-rash-v1.5.4';
+const CACHE_NAME = 'ekasir-rash-v1.6.0';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './order.html',
   './css/style.css',
+  './js/config.js',
   './js/app.js',
   './manifest.json',
   './icons/icon-192.png',

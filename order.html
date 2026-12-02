@@ -28,6 +28,7 @@
     }
   </script>
   <script src="https://unpkg.com/lucide@latest" defer onload="if(window.lucide) window.lucide.createIcons()"></script>
+  <script src="./js/config.js"></script>
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col antialiased transition-colors duration-200">
 
@@ -278,7 +279,7 @@
             localStorage.setItem('EKASIR_PUBLIC_GAS_URL', state.gasUrl);
           } catch (e) {}
         } else {
-          state.gasUrl = localStorage.getItem('EKASIR_PUBLIC_GAS_URL') || localStorage.getItem('EKASIR_GAS_URL') || '';
+          state.gasUrl = localStorage.getItem('EKASIR_PUBLIC_GAS_URL') || localStorage.getItem('EKASIR_GAS_URL') || (window.EKASIR_DEFAULT_CONFIG && window.EKASIR_DEFAULT_CONFIG.GAS_URL) || '';
         }
       }
 

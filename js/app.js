@@ -12,8 +12,8 @@
 
   // 1. STATE MANAGEMENT APLIKASI
   const state = {
-    webAppUrl: localStorage.getItem('EKASIR_GAS_URL') || '',
-    secretKey: localStorage.getItem('EKASIR_SECRET_KEY') || '',
+    webAppUrl: localStorage.getItem('EKASIR_GAS_URL') || (window.EKASIR_DEFAULT_CONFIG && window.EKASIR_DEFAULT_CONFIG.GAS_URL) || '',
+    secretKey: localStorage.getItem('EKASIR_SECRET_KEY') || (window.EKASIR_DEFAULT_CONFIG && window.EKASIR_DEFAULT_CONFIG.SECRET_KEY) || '',
     currentStaff: JSON.parse(localStorage.getItem('EKASIR_CURRENT_STAFF') || 'null'),
     activeShift: JSON.parse(localStorage.getItem('EKASIR_ACTIVE_SHIFT') || 'null'),
     config: {
