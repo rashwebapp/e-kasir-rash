@@ -289,12 +289,26 @@
             '<div class="col-span-full p-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500">Tautan katalog belum terhubung ke toko. Minta link terbaru dari Admin.</div>';
           return;
         }
+        // SWR: Tampilkan katalog instan 0ms dari cache lokal jika ada
+        try {
+          const swrPub = JSON.parse(localStorage.getItem('EKASIR_SWR_PUBLIC') || 'null');
+          if (swrPub && swrPub.products && swrPub.products.length > 0) {
+            state.config = { ...state.config, ...swrPub.config };
+            state.products = swrPub.products;
+            renderCategories();
+            renderProducts();
+          }
+        } catch (e) {}
+
         try {
           const res = await fetch(`${state.gasUrl}?action=getPublicCatalog`);
           const data = await res.json();
           if (data && data.success) {
             state.config = { ...state.config, ...data.config };
             state.products = data.products || [];
+            try {
+              localStorage.setItem('EKASIR_SWR_PUBLIC', JSON.stringify({ config: state.config, products: state.products }));
+            } catch (e) {}
             document.getElementById('pub-store-name').textContent = state.config.store_name;
             document.getElementById('pub-store-tagline').textContent = state.config.store_tagline;
 

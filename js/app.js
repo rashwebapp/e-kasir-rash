@@ -254,9 +254,28 @@
   }
 
   // ==========================================================================
-  // API CLIENT DENGAN PROTEKSI SECRET KEY
+  // API CLIENT DENGAN PROTEKSI SECRET KEY & DEDUPLIKASI IN-FLIGHT (SCALE TURBO)
   // ==========================================================================
+  const _inflight = {};
+  let _writeEpoch = 0;
+
   async function callApi(action, data = {}, method = 'POST') {
+    const isRead = /^(get|ping|list|fetch|read)/i.test(action);
+    if (!isRead) {
+      _writeEpoch++;
+      return executeApiCall(action, data, method);
+    }
+
+    const reqKey = `${_writeEpoch}|${action}|${JSON.stringify(data || {})}`;
+    if (_inflight[reqKey]) return _inflight[reqKey];
+
+    const promise = executeApiCall(action, data, method);
+    _inflight[reqKey] = promise;
+    promise.then(() => delete _inflight[reqKey], () => delete _inflight[reqKey]);
+    return promise;
+  }
+
+  async function executeApiCall(action, data = {}, method = 'POST') {
     if (!state.webAppUrl) {
       showToast('Koneksi Google Apps Script belum dikonfigurasi.', 'error');
       openModal('modal-setup-connection');
@@ -329,6 +348,25 @@
 
     renderStaffAuthUI();
 
+    // SWR (Stale-While-Revalidate): Render instan 0ms dari cache lokal terlebih dahulu
+    try {
+      const swrRaw = localStorage.getItem('EKASIR_SWR_INIT');
+      if (swrRaw) {
+        const swr = JSON.parse(swrRaw);
+        if (swr && swr.products) {
+          if (swr.config) state.config = { ...state.config, ...swr.config };
+          state.products = swr.products;
+          if (swr.customers) state.customers = swr.customers;
+          if (swr.staff_list) state.staffList = swr.staff_list;
+          applyStoreConfigToUI();
+          renderCategoryPills();
+          renderProductGrid();
+          renderCartUI();
+          renderStaffAuthUI();
+        }
+      }
+    } catch (e) {}
+
     const res = await callApi('getInitialData', {
       staff_id: state.currentStaff ? state.currentStaff.staff_id : ''
     }, 'GET');
@@ -342,6 +380,16 @@
         state.activeShift = res.active_shift;
         localStorage.setItem('EKASIR_ACTIVE_SHIFT', JSON.stringify(res.active_shift));
       }
+
+      // Simpan ke SWR Cache lokal untuk startup instan berikutnya
+      try {
+        localStorage.setItem('EKASIR_SWR_INIT', JSON.stringify({
+          config: res.config,
+          products: res.products,
+          customers: res.customers,
+          staff_list: res.staff_list
+        }));
+      } catch (e) {}
 
       applyStoreConfigToUI();
       renderCategoryPills();
