@@ -396,12 +396,11 @@
       });
     });
 
-    // Mobile floating cart trigger
+    // Mobile floating cart trigger -> buka Bottom Sheet Keranjang
     const mobileCartBar = document.getElementById('mobile-cart-bar');
     if (mobileCartBar) {
       mobileCartBar.addEventListener('click', () => {
-        // Pada layar mobile, memicu checkout modal langsung
-        handleCheckoutOpen();
+        openModal('modal-mobile-cart');
       });
     }
 
@@ -734,6 +733,18 @@
 
     saveCartLocal();
     renderCartUI();
+    const modalCheckout = document.getElementById('modal-checkout');
+    if (modalCheckout && !modalCheckout.classList.contains('hidden')) {
+      if (state.cart.length === 0) {
+        closeModal('modal-checkout');
+      } else {
+        refreshCheckoutSummary();
+      }
+    }
+    const modalMobCart = document.getElementById('modal-mobile-cart');
+    if (modalMobCart && !modalMobCart.classList.contains('hidden') && state.cart.length === 0) {
+      closeModal('modal-mobile-cart');
+    }
   }
 
   function updateCartQty(index, delta) {
@@ -754,6 +765,18 @@
 
     saveCartLocal();
     renderCartUI();
+    const modalCheckout = document.getElementById('modal-checkout');
+    if (modalCheckout && !modalCheckout.classList.contains('hidden')) {
+      if (state.cart.length === 0) {
+        closeModal('modal-checkout');
+      } else {
+        refreshCheckoutSummary();
+      }
+    }
+    const modalMobCart = document.getElementById('modal-mobile-cart');
+    if (modalMobCart && !modalMobCart.classList.contains('hidden') && state.cart.length === 0) {
+      closeModal('modal-mobile-cart');
+    }
   }
 
   function saveCartLocal() {
@@ -835,7 +858,20 @@
       custPointsEl.textContent = 'Poin: 0 Pts';
     }
 
-    // Render Items
+    // Render Items ke Desktop Cart & Mobile Bottom Sheet Cart
+    renderCartItemsInto(container);
+    const mobileSheetContainer = document.getElementById('mobile-cart-items-container');
+    if (mobileSheetContainer) {
+      renderCartItemsInto(mobileSheetContainer);
+    }
+    const mobileSheetTotal = document.getElementById('mobile-sheet-total');
+    if (mobileSheetTotal) {
+      mobileSheetTotal.textContent = `Rp ${formatNumber(grandTotal)}`;
+    }
+  }
+
+  function renderCartItemsInto(container) {
+    container.innerHTML = '';
     if (state.cart.length === 0) {
       container.innerHTML = `
         <div class="p-8 text-center text-slate-400 text-xs">
@@ -843,7 +879,7 @@
             <i data-lucide="shopping-bag" class="w-6 h-6 text-slate-400"></i>
           </div>
           <div class="font-semibold text-slate-500 dark:text-slate-400">Keranjang masih kosong</div>
-          <div class="text-[11px] text-slate-400 mt-0.5">Klik produk di sebelah kiri untuk menambahkan</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Klik produk untuk menambahkan</div>
         </div>
       `;
       initLucide();
@@ -863,12 +899,13 @@
         </div>
         <div class="flex items-center justify-between pt-1.5 border-t border-slate-200/70 dark:border-slate-700/40">
           <div class="flex items-center gap-1.5">
-            <button class="btn-qty-minus w-7 h-7 rounded-lg bg-white dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 flex items-center justify-center font-bold shadow-sm" data-index="${index}">-</button>
+            <button class="btn-qty-minus w-8 h-8 rounded-lg bg-white dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 flex items-center justify-center font-bold shadow-sm" data-index="${index}">-</button>
             <span class="w-7 text-center font-mono font-bold text-slate-900 dark:text-white">${item.qty}</span>
-            <button class="btn-qty-plus w-7 h-7 rounded-lg bg-white dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 flex items-center justify-center font-bold shadow-sm" data-index="${index}">+</button>
+            <button class="btn-qty-plus w-8 h-8 rounded-lg bg-white dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 flex items-center justify-center font-bold shadow-sm" data-index="${index}">+</button>
           </div>
-          <button class="btn-remove-item text-slate-400 hover:text-red-500 p-1 transition" data-index="${index}">
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <button class="btn-remove-item px-2.5 py-1.5 rounded-lg bg-red-50 dark:bg-red-500/10 text-red-500 hover:bg-red-100 dark:hover:bg-red-500/20 font-semibold flex items-center gap-1 transition" data-index="${index}">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Hapus</span>
           </button>
         </div>
       `;
@@ -1008,6 +1045,7 @@
     }
 
     document.getElementById('checkout-total-bill').textContent = `Rp ${formatNumber(grandTotal)}`;
+    refreshCheckoutSummary();
 
     const memberBadge = document.getElementById('checkout-member-badge');
     if (state.selectedCustomer) {
@@ -1033,6 +1071,48 @@
     updateCashChange();
 
     openModal('modal-checkout');
+  }
+
+  function refreshCheckoutSummary() {
+    const { grandTotal } = calculateCartTotals();
+    document.getElementById('checkout-total-bill').textContent = `Rp ${formatNumber(grandTotal)}`;
+    const totalQty = state.cart.reduce((s, i) => s + i.qty, 0);
+    const countEl = document.getElementById('checkout-item-count');
+    if (countEl) countEl.textContent = `${totalQty} Item`;
+
+    const editor = document.getElementById('checkout-items-editor');
+    if (editor) {
+      editor.innerHTML = '';
+      state.cart.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs';
+        row.innerHTML = `
+          <div class="truncate flex-1">
+            <div class="font-bold text-slate-900 dark:text-white truncate">${item.nama_produk}</div>
+            <div class="text-[10px] text-slate-500 font-mono">Rp ${formatNumber(item.harga_jual * item.qty)}</div>
+          </div>
+          <div class="flex items-center gap-1 flex-shrink-0">
+            <button class="chk-m w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 font-bold">-</button>
+            <span class="w-5 text-center font-mono font-bold">${item.qty}</span>
+            <button class="chk-p w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 font-bold">+</button>
+            <button class="chk-d p-1 text-red-500 hover:bg-red-50 rounded-md"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+        `;
+        row.querySelector('.chk-m').addEventListener('click', () => updateCartQty(idx, -1));
+        row.querySelector('.chk-p').addEventListener('click', () => updateCartQty(idx, 1));
+        row.querySelector('.chk-d').addEventListener('click', () => updateCartQty(idx, -item.qty));
+        editor.appendChild(row);
+      });
+      initLucide();
+    }
+
+    const cashInput = document.getElementById('input-cash-received');
+    if (cashInput && state.activePayMethod === 'TUNAI') {
+      cashInput.value = grandTotal;
+      updateCashChange();
+    } else if (state.activePayMethod === 'QRIS') {
+      renderQrisModal();
+    }
   }
 
   function switchPaymentMethod(method) {
@@ -1404,17 +1484,19 @@
       }
     });
 
-    // Sembunyikan tombol Tambah Produk jika bukan Admin
+    // Sembunyikan tombol Tambah Produk & Input Gudang jika bukan Admin
     const btnAddProd = document.getElementById('btn-add-product');
-    if (btnAddProd) {
+    const btnBulkGudang = document.getElementById('btn-bulk-warehouse');
+    [btnAddProd, btnBulkGudang].forEach((b) => {
+      if (!b) return;
       if (isAdmin) {
-        btnAddProd.classList.remove('hidden');
-        btnAddProd.classList.add('flex');
+        b.classList.remove('hidden');
+        b.classList.add('flex');
       } else {
-        btnAddProd.classList.add('hidden');
-        btnAddProd.classList.remove('flex');
+        b.classList.add('hidden');
+        b.classList.remove('flex');
       }
-    }
+    });
 
     // Jika sedang berada di halaman Admin namun user bukan Admin, kembalikan ke Kasir
     if (adminViews.includes(state.currentView) && !isAdmin) {
@@ -1636,6 +1718,184 @@
     });
     document.getElementById('btn-close-product-form').addEventListener('click', () => closeModal('modal-product-form'));
     document.getElementById('btn-save-product-submit').addEventListener('click', handleSaveProductSubmit);
+
+    // Mobile Cart Bottom Sheet Handlers
+    document.getElementById('btn-close-mobile-cart').addEventListener('click', () => closeModal('modal-mobile-cart'));
+    document.getElementById('btn-mobile-clear-cart').addEventListener('click', () => {
+      if (state.cart.length === 0) return;
+      if (confirm('Kosongkan semua item di keranjang belanja?')) {
+        state.cart = [];
+        saveCartLocal();
+        renderCartUI();
+        closeModal('modal-mobile-cart');
+      }
+    });
+    document.getElementById('btn-mobile-hold-cart').addEventListener('click', () => {
+      handleHoldCart();
+      closeModal('modal-mobile-cart');
+    });
+    document.getElementById('btn-mobile-go-checkout').addEventListener('click', () => {
+      closeModal('modal-mobile-cart');
+      handleCheckoutOpen();
+    });
+
+    // Warehouse Bulk Import & Multi-Row Handlers
+    let activeBulkTab = 'CSV';
+    const bulkTbody = document.getElementById('bulk-grid-tbody');
+
+    function addBulkGridRow() {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="p-1"><input type="text" placeholder="SKU-01" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 w-20 font-mono b-sku" /></td>
+        <td class="p-1"><input type="text" placeholder="Nama Barang" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 w-32 b-nama" /></td>
+        <td class="p-1"><input type="text" value="Umum" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 w-20 b-kat" /></td>
+        <td class="p-1"><input type="number" placeholder="0" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 w-20 font-mono b-modal" /></td>
+        <td class="p-1"><input type="number" placeholder="0" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 w-20 font-mono b-jual" /></td>
+        <td class="p-1"><input type="number" placeholder="10" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 w-16 font-mono b-stok" /></td>
+        <td class="p-1">
+          <select class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-1 py-1 b-tipe">
+            <option value="FISIK">FISIK</option>
+            <option value="NON_FISIK">NON_FISIK</option>
+          </select>
+        </td>
+        <td class="p-1"><button class="text-red-500 p-1 b-del"><i data-lucide="x" class="w-3.5 h-3.5"></i></button></td>
+      `;
+      tr.querySelector('.b-del').addEventListener('click', () => tr.remove());
+      bulkTbody.appendChild(tr);
+      initLucide();
+    }
+
+    function parseBulkText(rawText) {
+      const lines = (rawText || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const parsed = [];
+      lines.forEach((line, idx) => {
+        // Lewati baris header jika ada
+        if (idx === 0 && line.toLowerCase().includes('nama_produk')) return;
+        // Dukung pemisah koma (CSV) atau tab (Paste langsung dari Excel/Sheets)
+        const sep = line.includes('\t') ? '\t' : ',';
+        const cols = line.split(sep).map((c) => c.trim().replace(/^"|"$/g, ''));
+        if (cols.length >= 2) {
+          parsed.push({
+            sku: cols[0] || '',
+            nama_produk: cols[1] || '',
+            kategori: cols[2] || 'Umum',
+            harga_modal: Number(cols[3] || 0),
+            harga_jual: Number(cols[4] || 0),
+            stok: Number(cols[5] || 0),
+            tipe_stok: (cols[6] || 'FISIK').toUpperCase()
+          });
+        }
+      });
+      return parsed;
+    }
+
+    document.getElementById('btn-bulk-warehouse').addEventListener('click', () => {
+      document.getElementById('bulk-paste-input').value = '';
+      document.getElementById('bulk-preview-info').textContent = '0 baris siap disimpan.';
+      bulkTbody.innerHTML = '';
+      for (let i = 0; i < 5; i++) addBulkGridRow();
+      openModal('modal-warehouse-bulk');
+    });
+
+    document.getElementById('btn-close-warehouse-bulk').addEventListener('click', () => closeModal('modal-warehouse-bulk'));
+
+    document.getElementById('tab-bulk-csv').addEventListener('click', () => {
+      activeBulkTab = 'CSV';
+      document.getElementById('tab-bulk-csv').className = 'bulk-tab py-2.5 rounded-xl bg-brand-600 text-white shadow-sm transition';
+      document.getElementById('tab-bulk-grid').className = 'bulk-tab py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition';
+      document.getElementById('bulk-panel-csv').classList.remove('hidden');
+      document.getElementById('bulk-panel-grid').classList.add('hidden');
+    });
+
+    document.getElementById('tab-bulk-grid').addEventListener('click', () => {
+      activeBulkTab = 'GRID';
+      document.getElementById('tab-bulk-grid').className = 'bulk-tab py-2.5 rounded-xl bg-brand-600 text-white shadow-sm transition';
+      document.getElementById('tab-bulk-csv').className = 'bulk-tab py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition';
+      document.getElementById('bulk-panel-grid').classList.remove('hidden');
+      document.getElementById('bulk-panel-csv').classList.add('hidden');
+    });
+
+    document.getElementById('btn-add-bulk-row').addEventListener('click', addBulkGridRow);
+
+    document.getElementById('bulk-paste-input').addEventListener('input', (e) => {
+      const items = parseBulkText(e.target.value);
+      document.getElementById('bulk-preview-info').textContent = `${items.length} baris valid siap disimpan ke gudang.`;
+    });
+
+    document.getElementById('bulk-csv-file').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const text = ev.target.result;
+        document.getElementById('bulk-paste-input').value = text;
+        const items = parseBulkText(text);
+        document.getElementById('bulk-preview-info').textContent = `${items.length} baris dari file "${file.name}" siap disimpan.`;
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('btn-download-csv-template').addEventListener('click', () => {
+      const csv = 'sku,nama_produk,kategori,harga_modal,harga_jual,stok,tipe_stok\nBRG-001,Beras Premium 5kg,Sembako,62000,72000,100,FISIK\nBRG-002,Minyak Goreng 2L,Sembako,31000,36000,150,FISIK';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'template-gudang-e-kasir.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btn-submit-bulk-warehouse').addEventListener('click', async () => {
+      const mode = document.getElementById('bulk-save-mode').value;
+      let items = [];
+
+      if (activeBulkTab === 'CSV') {
+        items = parseBulkText(document.getElementById('bulk-paste-input').value);
+      } else {
+        bulkTbody.querySelectorAll('tr').forEach((tr) => {
+          const sku = tr.querySelector('.b-sku').value.trim();
+          const nama = tr.querySelector('.b-nama').value.trim();
+          if (nama || (mode === 'RESTOCK' && sku)) {
+            items.push({
+              sku: sku,
+              nama_produk: nama,
+              kategori: tr.querySelector('.b-kat').value.trim() || 'Umum',
+              harga_modal: Number(tr.querySelector('.b-modal').value || 0),
+              harga_jual: Number(tr.querySelector('.b-jual').value || 0),
+              stok: Number(tr.querySelector('.b-stok').value || 0),
+              tipe_stok: tr.querySelector('.b-tipe').value
+            });
+          }
+        });
+      }
+
+      if (items.length === 0) {
+        return showToast('Belum ada data barang yang valid untuk disimpan.', 'warning');
+      }
+
+      const btn = document.getElementById('btn-submit-bulk-warehouse');
+      btn.disabled = true;
+      btn.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i><span>Menyimpan ' + items.length + ' Data...</span>';
+      initLucide();
+
+      const res = await callApi('bulkSaveProducts', { mode: mode, items: items });
+
+      btn.disabled = false;
+      btn.innerHTML = '<i data-lucide="save" class="w-4 h-4"></i><span>Simpan Semua ke Gudang</span>';
+      initLucide();
+
+      if (res && res.success) {
+        closeModal('modal-warehouse-bulk');
+        showToast(res.message, 'success');
+        await checkInitialConnection();
+        renderProductTable();
+      } else {
+        showToast(res.message || 'Gagal menyimpan data gudang.', 'error');
+      }
+    });
   }
 
   // ==========================================================================

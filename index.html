@@ -303,10 +303,16 @@
             <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Manajemen Produk & Inventaris</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">Kelola katalog barang, harga modal, harga jual, dan stok fisik.</p>
           </div>
-          <button id="btn-add-product" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-brand-600/20">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>Tambah Produk</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-bulk-warehouse" class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="warehouse" class="w-4 h-4 text-amber-500"></i>
+              <span>Input Gudang / Massal</span>
+            </button>
+            <button id="btn-add-product" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-brand-600/20">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Tambah Produk</span>
+            </button>
+          </div>
         </div>
 
         <!-- Tabel Produk -->
@@ -824,6 +830,17 @@
         </div>
       </div>
 
+      <!-- Daftar Item di Checkout (Bisa Ubah Qty / Hapus Sebelum Bayar) -->
+      <div class="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+          <span>Daftar Pesanan (Ubah / Hapus)</span>
+          <span id="checkout-item-count">0 Item</span>
+        </div>
+        <div id="checkout-items-editor" class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+          <!-- Render via JS -->
+        </div>
+      </div>
+
       <!-- Tab Metode Bayar -->
       <div class="grid grid-cols-4 gap-1.5 text-xs font-bold">
         <button data-method="TUNAI" class="pay-method-tab py-2.5 rounded-xl bg-brand-600 text-white border border-brand-600 shadow-sm transition text-center">
@@ -1162,6 +1179,137 @@
         <i data-lucide="download" class="w-4 h-4"></i>
         <span>Unduh Gambar QR (PNG)</span>
       </button>
+    </div>
+  </div>
+
+  <!-- MODAL: MOBILE CART BOTTOM SHEET (UBAH / HAPUS ITEM DI HP) -->
+  <div id="modal-mobile-cart" class="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 modal-backdrop hidden items-end sm:items-center justify-center z-50">
+    <div class="bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl p-5 w-full sm:max-w-md shadow-2xl space-y-4 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shopping-cart" class="w-5 h-5 text-brand-600 dark:text-brand-400"></i>
+          <h3 class="font-extrabold text-sm text-slate-900 dark:text-white">Keranjang Pesanan</h3>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-mobile-clear-cart" class="px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-[11px] font-bold">Kosongkan</button>
+          <button id="btn-close-mobile-cart" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="mobile-cart-items-container" class="flex-1 overflow-y-auto space-y-2 pr-1">
+        <!-- Render via JS -->
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+        <div class="flex justify-between items-center text-sm font-extrabold">
+          <span class="text-slate-600 dark:text-slate-400">Total Tagihan</span>
+          <span id="mobile-sheet-total" class="font-mono text-lg text-brand-600 dark:text-emerald-400">Rp 0</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-mobile-hold-cart" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5">
+            <i data-lucide="pause-circle" class="w-4 h-4 text-amber-500"></i>
+            <span>Tahan</span>
+          </button>
+          <button id="btn-mobile-go-checkout" class="py-3 rounded-2xl bg-gradient-to-r from-brand-600 to-teal-600 text-white text-xs font-extrabold shadow-lg shadow-brand-600/25 flex items-center justify-center gap-1.5">
+            <i data-lucide="check-circle" class="w-4 h-4"></i>
+            <span>Lanjut Bayar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GUDANG & INPUT DATA SKALA BESAR (BULK IMPORT & RESTOK) -->
+  <div id="modal-warehouse-bulk" class="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 modal-backdrop hidden items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 max-w-3xl w-full shadow-2xl space-y-4 my-auto text-xs">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+            <i data-lucide="warehouse" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">Gudang & Input Data Skala Besar</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Masukkan puluhan hingga ratusan produk atau restok gudang sekaligus dalam 1 klik.</p>
+          </div>
+        </div>
+        <button id="btn-close-warehouse-bulk" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Tab Pilihan Mode Gudang -->
+      <div class="grid grid-cols-2 gap-2 font-bold">
+        <button id="tab-bulk-csv" class="bulk-tab py-2.5 rounded-xl bg-brand-600 text-white shadow-sm transition">
+          1. Import CSV / Paste Excel
+        </button>
+        <button id="tab-bulk-grid" class="bulk-tab py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition">
+          2. Input Cepat Multi-Baris
+        </button>
+      </div>
+
+      <!-- Mode Operasi Database -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60">
+        <span class="font-bold text-slate-700 dark:text-slate-300">Mode Penyimpanan Gudang:</span>
+        <select id="bulk-save-mode" class="px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-semibold text-slate-800 dark:text-white focus:outline-none">
+          <option value="UPSERT">Tambah Produk Baru & Update Data (Berdasarkan SKU)</option>
+          <option value="RESTOCK">Restok Gudang (Tambahkan Jumlah Stok Masuk ke SKU Ada)</option>
+        </select>
+      </div>
+
+      <!-- KONTEN TAB 1: IMPORT CSV / PASTE EXCEL -->
+      <div id="bulk-panel-csv" class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 cursor-pointer font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+            <i data-lucide="upload" class="w-4 h-4 text-brand-600"></i>
+            <span>Pilih File .CSV</span>
+            <input type="file" id="bulk-csv-file" accept=".csv,.txt" class="hidden" />
+          </label>
+          <button id="btn-download-csv-template" class="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/25 font-bold flex items-center gap-1.5">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Unduh Template CSV</span>
+          </button>
+        </div>
+
+        <div>
+          <label class="block text-slate-500 dark:text-slate-400 mb-1 font-semibold">Atau Copy-Paste Langsung dari Excel / Google Sheets (Format: SKU, Nama, Kategori, Modal, Jual, Stok, Tipe):</label>
+          <textarea id="bulk-paste-input" rows="4" placeholder="BRG-001, Beras Premium 5kg, Sembako, 62000, 72000, 100, FISIK&#10;BRG-002, Minyak Goreng 2L, Sembako, 31000, 36000, 150, FISIK" class="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-[11px] text-slate-900 dark:text-white focus:outline-none focus:border-brand-500"></textarea>
+        </div>
+
+        <div id="bulk-preview-info" class="text-[11px] font-bold text-brand-600 dark:text-brand-400">0 baris siap disimpan.</div>
+      </div>
+
+      <!-- KONTEN TAB 2: INPUT CEPAT MULTI-BARIS -->
+      <div id="bulk-panel-grid" class="hidden space-y-2">
+        <div class="max-h-60 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left text-[11px]">
+            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold">
+              <tr>
+                <th class="p-2">SKU</th>
+                <th class="p-2">Nama Produk</th>
+                <th class="p-2">Kategori</th>
+                <th class="p-2">Modal</th>
+                <th class="p-2">Jual</th>
+                <th class="p-2">Stok</th>
+                <th class="p-2">Tipe</th>
+                <th class="p-2"></th>
+              </tr>
+            </thead>
+            <tbody id="bulk-grid-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+        <button id="btn-add-bulk-row" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold">
+          + Tambah Baris Kosong
+        </button>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+        <button id="btn-submit-bulk-warehouse" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-brand-600 to-teal-600 hover:from-brand-500 hover:to-teal-500 text-white font-extrabold shadow-lg shadow-brand-600/20 transition flex items-center justify-center gap-2">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          <span>Simpan Semua ke Gudang</span>
+        </button>
+      </div>
     </div>
   </div>
 
