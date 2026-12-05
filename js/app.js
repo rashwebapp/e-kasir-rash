@@ -50,7 +50,7 @@
     html5QrCode: null,
     isOrderMode: false,
     publicGasUrl: '',
-    appPlan: 'PRO'
+    appPlan: 'BASIC'
   };
 
   // 2. INISIALISASI SAAT DOM READY
