@@ -50,7 +50,8 @@
     html5QrCode: null,
     isOrderMode: false,
     publicGasUrl: '',
-    appPlan: 'BASIC'
+    appPlan: 'BASIC',
+    appActivatedAt: '-'
   };
 
   // 2. INISIALISASI SAAT DOM READY
@@ -356,6 +357,7 @@
         const swr = JSON.parse(swrRaw);
         if (swr && swr.products) {
           if (swr.app_plan) state.appPlan = swr.app_plan;
+          if (swr.app_activated_at) state.appActivatedAt = swr.app_activated_at;
           if (swr.config) state.config = { ...state.config, ...swr.config };
           state.products = swr.products;
           if (swr.customers) state.customers = swr.customers;
@@ -376,6 +378,7 @@
 
     if (res && res.success) {
       if (res.app_plan) state.appPlan = res.app_plan;
+      if (res.app_activated_at) state.appActivatedAt = res.app_activated_at;
       if (res.config) state.config = { ...state.config, ...res.config };
       if (res.products) state.products = res.products;
       if (res.customers) state.customers = res.customers;
@@ -389,6 +392,7 @@
       try {
         localStorage.setItem('EKASIR_SWR_INIT', JSON.stringify({
           app_plan: state.appPlan,
+          app_activated_at: state.appActivatedAt,
           config: res.config,
           products: res.products,
           customers: res.customers,
@@ -420,6 +424,18 @@
       badge.className = isBasic
         ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
         : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold tracking-wider bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30';
+    }
+
+    const planStatusEl = document.getElementById('settings-plan-status');
+    const activatedAtEl = document.getElementById('settings-activated-at');
+    if (planStatusEl) {
+      planStatusEl.textContent = isBasic ? 'Paket BASIC — Aktif (Kasir & Printer)' : 'Paket PRO — Aktif Penuh (All Features)';
+      planStatusEl.className = isBasic
+        ? 'text-sm font-extrabold text-slate-700 dark:text-slate-200 mt-0.5'
+        : 'text-sm font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5';
+    }
+    if (activatedAtEl) {
+      activatedAtEl.textContent = state.appActivatedAt || '-';
     }
 
     const proOnlyViews = ['member', 'shift', 'laporan', 'karyawan'];
