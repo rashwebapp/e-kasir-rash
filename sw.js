@@ -9,7 +9,7 @@
  * ============================================================================
  */
 
-const CACHE_NAME = 'ekasir-rash-v1.9.0';
+const CACHE_NAME = 'ekasir-rash-v1.9.1';
 const STATIC_ASSETS = [
   './',
   './index.html',
