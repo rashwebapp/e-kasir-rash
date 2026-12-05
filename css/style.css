@@ -164,3 +164,45 @@ body {
   border-top: 2px dashed #000;
   margin: 5px 0;
 }
+
+/* ==========================================================================
+   SPLASH SCREEN ENTRANCE ANIMATION
+   ========================================================================== */
+@keyframes splashLogoPop {
+  0% { opacity: 0; transform: scale(0.65) translateY(14px); }
+  65% { opacity: 1; transform: scale(1.06) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes splashTextRise {
+  0% { opacity: 0; transform: translateY(12px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes splashProgressFill {
+  0% { width: 0%; }
+  100% { width: 100%; }
+}
+
+.splash-logo-anim {
+  animation: splashLogoPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.splash-text-anim {
+  opacity: 0;
+  animation: splashTextRise 0.55s ease-out 0.2s forwards;
+}
+
+.splash-bar-anim {
+  animation: splashProgressFill 1.05s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+#app-splash-screen {
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+#app-splash-screen.splash-hide {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}

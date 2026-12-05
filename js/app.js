@@ -56,6 +56,7 @@
 
   // 2. INISIALISASI SAAT DOM READY
   document.addEventListener('DOMContentLoaded', () => {
+    initSplash();
     initTheme();
     initPWA();
     initLucide();
@@ -67,6 +68,15 @@
     checkInitialConnection();
     updateOnlineStatus();
   });
+
+  function initSplash() {
+    const splash = document.getElementById('app-splash-screen');
+    if (!splash) return;
+    setTimeout(() => {
+      splash.classList.add('splash-hide');
+      setTimeout(() => splash.remove(), 500);
+    }, 1150);
+  }
 
   // ==========================================================================
   // MAGIC PAIRING VIA URL PARAMETER (?pair=... atau ?url=...&key=...)
