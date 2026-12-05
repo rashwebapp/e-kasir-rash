@@ -49,7 +49,8 @@
     pwaPrompt: null,
     html5QrCode: null,
     isOrderMode: false,
-    publicGasUrl: ''
+    publicGasUrl: '',
+    appPlan: 'PRO'
   };
 
   // 2. INISIALISASI SAAT DOM READY
@@ -354,11 +355,13 @@
       if (swrRaw) {
         const swr = JSON.parse(swrRaw);
         if (swr && swr.products) {
+          if (swr.app_plan) state.appPlan = swr.app_plan;
           if (swr.config) state.config = { ...state.config, ...swr.config };
           state.products = swr.products;
           if (swr.customers) state.customers = swr.customers;
           if (swr.staff_list) state.staffList = swr.staff_list;
           applyStoreConfigToUI();
+          applyAppPlanUI();
           renderCategoryPills();
           renderProductGrid();
           renderCartUI();
@@ -372,6 +375,7 @@
     }, 'GET');
 
     if (res && res.success) {
+      if (res.app_plan) state.appPlan = res.app_plan;
       if (res.config) state.config = { ...state.config, ...res.config };
       if (res.products) state.products = res.products;
       if (res.customers) state.customers = res.customers;
@@ -384,6 +388,7 @@
       // Simpan ke SWR Cache lokal untuk startup instan berikutnya
       try {
         localStorage.setItem('EKASIR_SWR_INIT', JSON.stringify({
+          app_plan: state.appPlan,
           config: res.config,
           products: res.products,
           customers: res.customers,
@@ -392,6 +397,7 @@
       } catch (e) {}
 
       applyStoreConfigToUI();
+      applyAppPlanUI();
       renderCategoryPills();
       renderProductGrid();
       renderCartUI();
@@ -404,6 +410,56 @@
         openModal('modal-setup-connection');
       }
     }
+  }
+
+  function applyAppPlanUI() {
+    const isBasic = state.appPlan === 'BASIC';
+    const badge = document.getElementById('badge-app-plan');
+    if (badge) {
+      badge.textContent = isBasic ? 'BASIC' : 'PRO';
+      badge.className = isBasic
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold tracking-wider bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30';
+    }
+
+    const proOnlyViews = ['member', 'shift', 'laporan', 'karyawan'];
+    document.querySelectorAll('.nav-link, .mobile-nav-btn').forEach((btn) => {
+      const v = btn.getAttribute('data-view');
+      if (proOnlyViews.includes(v)) {
+        if (isBasic) btn.classList.add('hidden');
+        else if (isAdminRole() || !['laporan', 'karyawan'].includes(v)) btn.classList.remove('hidden');
+      }
+    });
+
+    // Kunci input Nama Toko & Tagline untuk Paket BASIC
+    const cfgName = document.getElementById('cfg-store-name');
+    const cfgTagline = document.getElementById('cfg-store-tagline');
+    if (cfgName) {
+      cfgName.disabled = isBasic;
+      cfgName.title = isBasic ? 'Khusus Paket PRO (Rp999.000)' : '';
+    }
+    if (cfgTagline) {
+      cfgTagline.disabled = isBasic;
+      cfgTagline.title = isBasic ? 'Khusus Paket PRO (Rp999.000)' : '';
+    }
+
+    // Sembunyikan fitur PRO di Kasir, Gudang & Control Panel
+    const proIds = ['btn-bulk-warehouse', 'btn-select-customer', 'btn-hold-cart', 'btn-view-hold-cart', 'btn-copy-pairing-link', 'btn-show-pairing-qr', 'btn-copy-order-link', 'btn-show-order-qr'];
+    proIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (isBasic) el.classList.add('hidden');
+      else el.classList.remove('hidden');
+    });
+
+    // Sembunyikan tab QRIS & Kasbon di Checkout pada Paket BASIC
+    document.querySelectorAll('.pay-method-tab').forEach((tab) => {
+      const m = tab.getAttribute('data-method');
+      if (m === 'QRIS' || m === 'KASBON') {
+        if (isBasic) tab.classList.add('hidden');
+        else tab.classList.remove('hidden');
+      }
+    });
   }
 
   function applyStoreConfigToUI() {
@@ -465,6 +521,12 @@
   }
 
   function switchView(viewName) {
+    const proOnlyViews = ['member', 'shift', 'laporan', 'karyawan'];
+    if (state.appPlan === 'BASIC' && proOnlyViews.includes(viewName)) {
+      showToast('Fitur ini khusus Paket PRO (Promo Rp999.000). Hubungi RASH Studio WA 085174273313.', 'warning');
+      return;
+    }
+
     const adminOnlyViews = ['laporan', 'karyawan', 'settings'];
     if (adminOnlyViews.includes(viewName) && !isAdminRole()) {
       showToast('Akses Ditolak: Menu ini khusus Admin / Pemilik Toko.', 'error');
